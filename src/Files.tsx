@@ -1,3 +1,8 @@
+import { ProposalPanel } from "./ProposalPanel";
+import { HistoryPanel, AnalysisPanel, ContextPanel } from "./SystemPanels";
+import { ProjectFields } from "./Metadata";
+import { switchDiagram } from "./workspace";
+import { diagrams } from "./versions";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { Panel } from "./UI";
@@ -12,6 +17,34 @@ export function Files() {
     [grid, include] = useState(false);
   return (
     <>
+      {menu === "Proposal" && <ProposalPanel />}
+      {menu === "History" && <HistoryPanel />}
+      {menu === "Analysis" && <AnalysisPanel />}
+      {menu === "Compiler" && <ContextPanel />}
+      {menu === "Diagrams" && (
+        <Panel className="wide" title="Project & diagrams">
+          {diagrams(p).map((d) => (
+            <button
+              className="menuitem"
+              key={d.diagramId}
+              aria-current={d === p ? "page" : undefined}
+              onClick={() => switchDiagram(d.diagramId)}
+            >
+              {d.diagramName || "Untitled diagram"}
+            </button>
+          ))}
+          <button
+            className="primary w-full"
+            onClick={() => {
+              const name = prompt("Diagram name")?.trim();
+              if (name) switchDiagram(undefined, name);
+            }}
+          >
+            Add diagram
+          </button>
+          <ProjectFields />
+        </Panel>
+      )}
       <input
         type="file"
         hidden

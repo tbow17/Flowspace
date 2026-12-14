@@ -35,7 +35,7 @@ async function upload(p: Page, buffer: Buffer) {
   });
 }
 test.beforeEach(async ({ page: p }) => {
-  await p.goto("/");
+  await p.goto("/#editor");
   await expect(nodes(p)).toHaveCount(8);
   await expect(edges(p)).toHaveCount(6);
 });
@@ -240,7 +240,7 @@ test("another tab cannot overwrite a newer diagram", async ({
   context,
 }) => {
   const other = await context.newPage();
-  await other.goto("/");
+  await other.goto("/#editor");
   await expect(nodes(other)).toHaveCount(8);
   await p.getByLabel("Project name").fill("Newer name");
   await p.waitForTimeout(600);

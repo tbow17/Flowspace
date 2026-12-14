@@ -74,7 +74,9 @@ export const Element = memo(function Element({
   );
 });
 export function WireView(
-  props: EdgeProps<import("@xyflow/react").Edge<Link["data"]>>,
+  props: EdgeProps<import("@xyflow/react").Edge<Link["data"]>> & {
+    readOnly?: boolean;
+  },
 ) {
   const {
     data: d,
@@ -118,7 +120,7 @@ export function WireView(
     marker = "url(#arrow" + id + ")",
     w = d.label.length * 8 + 22;
   return (
-    <g className="wireArt" {...handlers}>
+    <g className="wireArt" {...(props.readOnly ? {} : handlers)}>
       <g
         transform={
           preview?.free

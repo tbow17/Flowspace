@@ -1,3 +1,4 @@
+import { restricted, redacted } from "./compiler";
 import { useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import {
@@ -27,7 +28,7 @@ export function AgentPanel({
 }) {
   const p = useBoard((s) => s.p),
     flow = useReactFlow();
-  const { checks } = analyse(p);
+  const { checks } = analyse(redacted(p));
   const [preview, show] = useState(""),
     [busy, working] = useState(false);
   const [mode, setMode] = useState<Destination>("Chat");
@@ -36,7 +37,7 @@ export function AgentPanel({
   useEffect(() => {
     let active = true;
     show("");
-    if (p.nodes.length)
+    if (p.nodes.length && !restricted(p))
       makePreview(p)
         .then((url) => {
           if (active) show(url);
@@ -68,6 +69,12 @@ export function AgentPanel({
           </button>
         ))}
       </div>
+      {restricted(p) && (
+        <p>
+          AI exclusions active. Image downloads here are disabled to protect
+          hidden content.
+        </p>
+      )}
       {preview && (
         <img className="kitPreview" alt="Diagram for the agent" src={preview} />
       )}
@@ -134,7 +141,7 @@ export function AgentPanel({
       )}
       <button
         className="primary menuitem"
-        disabled={busy || !p.nodes.length}
+        disabled={busy || restricted(p) || !p.nodes.length}
         onClick={() => save(true)}
       >
         <FileArchive />
@@ -161,7 +168,7 @@ export function AgentPanel({
         </button>
         <button
           className="menuitem"
-          disabled={!p.nodes.length || busy}
+          disabled={!p.nodes.length || restricted(p) || busy}
           onClick={() => save(false)}
         >
           <Image />

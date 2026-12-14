@@ -14,7 +14,7 @@ const urls=${JSON.stringify(["./", ...files.map((f) => "." + f)])}.map(f=>new UR
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(urls))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==cache).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
- if(e.request.method==='GET'&&urls.includes(e.request.url))e.respondWith(caches.open(cache).then(c=>c.match(e.request,{ignoreVary:true})).then(hit=>hit||fetch(e.request)))
+ const url=new URL(e.request.url);url.hash='';if(e.request.mode==='navigate')url.search='';if(e.request.method==='GET'&&urls.includes(url.href))e.respondWith(caches.open(cache).then(c=>c.match(url.href,{ignoreVary:true})).then(hit=>hit||fetch(e.request)))
 })
 `,
 );

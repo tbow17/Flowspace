@@ -9,13 +9,23 @@ import {
 } from "./model";
 import { change, get, select } from "./store";
 export function world(n: Block, nodes: Block[]) {
-  const parent = n.parentId
-    ? nodes.find((g) => g.id === n.parentId)
-    : undefined;
-  return {
-    x: n.position.x + (parent?.position.x ?? 0),
-    y: n.position.y + (parent?.position.y ?? 0),
-  };
+  let { x, y } = n.position;
+  while (n.parentId) {
+    const parent = nodes.find((g) => g.id === n.parentId);
+    if (!parent) break;
+    x += parent.position.x;
+    y += parent.position.y;
+    n = parent;
+  }
+  return { x, y };
+}
+function topSelected(nodes: Block[]) {
+  const ancestors = new Set<string>();
+  return nodes.filter((n) => {
+    const nested = n.parentId && ancestors.has(n.parentId);
+    if (n.selected || nested) ancestors.add(n.id);
+    return n.selected && !nested;
+  });
 }
 export function bounds(nodes: Block[], all = nodes) {
   const pts = nodes.map((n) => world(n, all));
@@ -78,9 +88,7 @@ function drop(ids: Set<string>, ungrouping: boolean) {
 }
 export function group() {
   const { nodes } = get().p,
-    list = nodes.filter(
-      (n) => n.selected && !["Group", "Point"].includes(n.data.kind),
-    );
+    list = topSelected(nodes).filter((n) => n.data.kind !== "Point");
   if (!list.length) return;
   const b = bounds(list, nodes),
     g = block("Group", { x: b.x - 30, y: b.y - 55 });
@@ -108,7 +116,7 @@ export function ungroup() {
   const ids = new Set(
     nodes
       .filter((n) => n.selected)
-      .map((n) => n.parentId ?? (n.data.kind === "Group" ? n.id : "")),
+      .map((n) => (n.data.kind === "Group" ? n.id : (n.parentId ?? ""))),
   );
   if ([...ids].some(Boolean)) drop(ids, true);
 }
@@ -166,12 +174,8 @@ export function paste(duplicate = false) {
 export function align(axis: "x" | "y", factor: number) {
   const { nodes } = get().p,
     size = axis === "x" ? "width" : "height";
-  const list = nodes.filter(
-    (n) =>
-      n.selected &&
-      n.draggable !== false &&
-      !nodes.some((g) => g.selected && g.id === n.parentId),
-  );
+  const list = topSelected(nodes).filter((n) => n.draggable !== false);
+  if (list.length < 2) return;
   const b = bounds(list, nodes);
   list.sort((a, b) => world(a, nodes)[axis] - world(b, nodes)[axis]);
   const gap =

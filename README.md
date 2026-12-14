@@ -1,10 +1,10 @@
-# Flowspace
+# Flowspace V2 · local beta
 
 [<img src="public/mark.svg" alt="Flowspace logo" width="64">](brand/)
 
 [Download the logo in SVG or PNG](brand/)
 
-A free, local visual planning editor. Open the folder next to the project name to choose a sample or start a blank project. The original requirements are in [BRIEF.md](BRIEF.md).
+Build diagrams, describe how components relate and share a specification with people or AI tools. The dashboard opens projects stored in this browser. The [V2 brief](V2.md) describes the product goals. See [the changelog](CHANGELOG.md) for shipped scope.
 
 ## Run locally
 
@@ -13,10 +13,19 @@ With Node 24 and npm installed, run these commands from this directory.
 ```sh
 npm ci
 npm run build
-npm run preview -- --host 127.0.0.1 --port 4191 --strictPort
+npm run serve
 ```
 
 Open [Flowspace](http://127.0.0.1:4191/). Keep this address consistent. Each browser profile, host and port has separate storage. In a browser that offers installation, use its Install or Add to Dock command. Load the production build once online to cache the static assets. No account, remote diagram service or API key is needed.
+
+## Start with a project
+
+- Select a thumbnail to resume. Search by project, diagram, tag or folder. The sliders on a project open its organisation panel. Use the Flowspace mark to return home.
+- In **Diagrams**, name the active diagram, add another one and assign a folder. Expand **Objectives & requirements** for project-wide rules. The clock opens version history. Name a checkpoint before a major change.
+- Select a node or connection and expand **System details**. Choose or type a role. A related diagram opens from the node inspector. A shape carries no automatic semantic role.
+- Try **Templates → Dependency map**. In **System analysis**, inspect prerequisites or trace a path. Both automatic arrangements support undo.
+- **AI context** previews scoped exports, downloads a local MCP snapshot and reviews proposed changes. Read [AI context](AI_CONTEXT.md), [graph engine](GRAPH_ENGINE.md) and [MCP setup](MCP_INTEGRATION.md).
+- **Share → People** publishes an unlisted, read-only snapshot only after confirmation. Links work on this computer while the local server runs. The link can be forwarded. Use the workspace download for another computer. Review [security and expiry](SECURITY.md) before sharing.
 
 ## Try a diagram
 
@@ -28,7 +37,7 @@ Open [Flowspace](http://127.0.0.1:4191/). Keep this address consistent. Each bro
 
 ## Data and recovery
 
-IndexedDB stores projects in this browser until deletion or eviction. Anyone with access to this profile may be able to read them. Clearing browsing data may remove every local project. Make regular JSON backups. Wait for Saved before closing. If saving fails or another tab changed the project, export your current edits to JSON before reloading. Reopen the latest copy, then import the backup separately to compare.
+V2 copies V1 data on first use in the same origin and keeps a separate database. Export JSON includes checkpoints. IndexedDB stores projects in this browser until deletion or eviction. Anyone with access to this profile may be able to read them. Clearing browsing data may remove every local project. Make regular JSON backups. Wait for Saved before closing. If saving fails or another tab changed the project, export your current edits to JSON before reloading. Reopen the latest copy, then import the backup separately to compare.
 
 See [architecture](ARCHITECTURE.md), [development and testing](DEVELOPMENT.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md). MIT licence for original code. Dependency notices accompany the static build.
 

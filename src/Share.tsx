@@ -1,3 +1,4 @@
+import { Publish } from "./Publish";
 import { AgentPanel } from "./AgentPanel";
 import type { Task } from "./agentGraph";
 import { useEffect, useState } from "react";
@@ -21,7 +22,10 @@ export function Share({ agent = false }: { agent?: boolean }) {
       try {
         const preview = p.nodes.length ? await makePreview(p) : "";
         if (!cancelled)
-          prepare({ project: p, file: workspaceFile(p, preview) });
+          prepare({
+            project: p,
+            file: workspaceFile({ ...p, history: [] }, preview),
+          });
       } catch {
         if (!cancelled) prepare({ project: p });
       }
@@ -53,6 +57,7 @@ export function Share({ agent = false }: { agent?: boolean }) {
         <AgentPanel task={task} choose={chooseTask} />
       ) : (
         <>
+          <Publish key={p.id} />
           <p>
             Send one file. Anyone can open the diagram in a browser and import a
             separate, editable copy into Flowspace.
@@ -87,7 +92,10 @@ export function Share({ agent = false }: { agent?: boolean }) {
           className="menuitem"
           onClick={async () => {
             try {
-              await navigator.share({ title: p.name, files: [file] });
+              await navigator.share({
+                title: ai ? "Flowspace AI brief" : p.name,
+                files: [file],
+              });
             } catch (e) {
               if (!(e instanceof DOMException && e.name === "AbortError"))
                 notify("Sharing unavailable. Download the file instead.");

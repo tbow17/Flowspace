@@ -1,3 +1,4 @@
+import { restricted } from "./compiler";
 import { strToU8, zipSync } from "fflate";
 import { clean, type Project } from "./model";
 import { brief, fileName } from "./handoff";
@@ -5,6 +6,7 @@ import { raster, saveFile } from "./export";
 import type { Task } from "./agentGraph";
 
 export async function agentKit(project: Project, task: Task) {
+  if (restricted(project)) throw Error("Private fields");
   const p = clean(project);
   const png = await raster(p, false);
   const zip = zipSync(

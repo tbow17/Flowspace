@@ -11,7 +11,7 @@ export default defineConfig({
     actionTimeout: 5000,
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4191 --strictPort",
+    command: "npm run serve",
     url: "http://127.0.0.1:4191",
     reuseExistingServer: true,
   },

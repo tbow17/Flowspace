@@ -24,7 +24,17 @@ const num = z.number(),
     .regex(/^[a-zA-Z0-9_-]{1,100}$/)
     .refine((x) => !(x in Object.prototype)),
   position = z.object({ x: num, y: num });
+export const semantics = z.object({
+  role: z.string().optional(),
+  details: z
+    .record(z.string().regex(/^[A-Za-z ]{1,48}$/), z.string())
+    .optional(),
+  related: id.optional(),
+  hidden: z.boolean().optional(),
+  omit: z.array(z.string()).optional(),
+});
 const data = z.object({
+  spec: semantics.optional(),
   kind: z.enum(kinds),
   points: z
     .array(z.tuple([num.min(0).max(1), num.min(0).max(1)]))
@@ -43,6 +53,7 @@ const data = z.object({
   align: z.enum(["left", "center", "right"]),
 });
 const wire = z.object({
+  spec: semantics.optional(),
   bend: position.optional(),
   label: z.string(),
   route: z.enum(["Corner", "Curve", "Straight"]),
@@ -57,14 +68,11 @@ export type Block = Node<Data, "block"> & { width: number; height: number };
 export type Link = Edge<Wire, "wire"> & { data: Wire };
 export type Graph = { nodes: Block[]; edges: Link[] };
 const side = z.enum(["left", "right", "top", "bottom"]);
-const schema = z.object({
-  version: z.literal(1),
-  id,
-  name: z.string(),
-  description: z.string(),
-  created: num,
-  modified: num,
-  opened: num,
+const diagram = z.object({
+  diagramId: id,
+  diagramName: z.string(),
+  system: z.enum(["General", "Workflow", "Dependencies"]).optional(),
+  dismissed: z.array(z.string()).optional(),
   paper: color.optional(),
   grid: z.enum(["Dots", "Lines", "Plain"]),
   spacing: num.min(5).max(150),
@@ -95,18 +103,79 @@ const schema = z.object({
     }),
   ),
 });
-export type Project = Omit<z.infer<typeof schema>, "nodes" | "edges"> & Graph;
-export function clean(p: unknown): Project {
-  const result = schema.parse(p);
+export type Diagram = Omit<z.infer<typeof diagram>, "nodes" | "edges"> & Graph;
+export const snapshot = diagram.extend({
+  version: z.literal(2),
+  id,
+  name: z.string(),
+  description: z.string(),
+  created: num,
+  modified: num
+    .int()
+    .min(0)
+    .max(Number.MAX_SAFE_INTEGER - 1),
+  opened: num,
+  folder: z.string().optional(),
+  tags: z.string().optional(),
+  favourite: z.boolean().optional(),
+  pinned: z.boolean().optional(),
+  globals: semantics.optional(),
+  others: z.array(diagram),
+});
+const schema = snapshot.extend({
+  history: z.array(
+    z.object({
+      key: id,
+      time: num,
+      name: z.string(),
+      description: z.string(),
+      auto: z.boolean(),
+      state: snapshot,
+    }),
+  ),
+});
+export type Project = Omit<
+  z.infer<typeof schema>,
+  "nodes" | "edges" | "others"
+> &
+  Graph & { others: Diagram[] };
+export function active(p: Project): Diagram {
+  return diagram.parse(p);
+}
+export function clean(value: unknown): Project {
+  const result = schema.parse(
+    value &&
+      typeof value === "object" &&
+      "version" in value &&
+      value.version === 1
+      ? {
+          ...value,
+          version: 2,
+          diagramId: "overview",
+          diagramName: "Overview",
+          others: [],
+          history: [],
+        }
+      : value,
+  );
+  if (result.id === "preferences") throw Error("Reserved project ID");
+  for (const state of [result, ...result.history.map((h) => h.state)]) {
+    const ids = new Set<string>();
+    for (const d of [state, ...state.others]) {
+      if (ids.has(d.diagramId)) throw Error("Duplicate diagram");
+      ids.add(d.diagramId);
+      validateDiagram(d);
+    }
+  }
+  return result;
+}
+function validateDiagram(result: Diagram) {
   const ids = new Set<string>(),
     groups = new Set<string>();
   for (const n of result.nodes) {
     if (n.data.kind === "Stroke" && (!n.data.points || n.data.stroke <= 0))
       throw Error("Invalid stroke");
-    if (
-      ids.has(n.id) ||
-      (n.parentId && (!groups.has(n.parentId) || n.data.kind === "Group"))
-    )
+    if (ids.has(n.id) || (n.parentId && !groups.has(n.parentId)))
       throw Error("Invalid group or duplicate node");
     ids.add(n.id);
     if (n.data.kind === "Group") groups.add(n.id);
@@ -117,13 +186,16 @@ export function clean(p: unknown): Project {
       throw Error("Invalid connection");
     ids.add(e.id);
   }
-  return result;
 }
 export const uid = () => crypto.randomUUID();
 export function blank(name = "Untitled project"): Project {
   return {
     id: uid(),
-    version: 1,
+    version: 2,
+    diagramId: "overview",
+    diagramName: "Overview",
+    others: [],
+    history: [],
     name,
     description: "",
     created: Date.now(),

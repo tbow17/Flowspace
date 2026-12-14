@@ -1,9 +1,10 @@
+import { redacted } from "./compiler";
 import { clean, type Project } from "./model";
 import { world } from "./actions";
 
 import { analyse, tasks, type Task } from "./agentGraph";
 export function brief(project: Project, task: Task = "Build") {
-  const p = clean(project);
+  const p = redacted(clean(project));
   const { refs, routes, checks } = analyse(p);
   const elements = p.nodes.map((n) => {
     const { kind, title, description } = n.data;
@@ -11,6 +12,7 @@ export function brief(project: Project, task: Task = "Build") {
       ref: refs.get(n.id),
       groupRef: n.parentId ? refs.get(n.parentId) : undefined,
       id: n.id,
+      spec: n.data.spec,
       kind,
       title,
       description,
@@ -22,6 +24,7 @@ export function brief(project: Project, task: Task = "Build") {
   });
   const connections = p.edges.map((e, i) => ({
     ...routes[i],
+    spec: e.data.spec,
     id: e.id,
     sourceId: e.source,
     targetId: e.target,
@@ -29,6 +32,14 @@ export function brief(project: Project, task: Task = "Build") {
     label: e.data.label,
   }));
   const data = {
+    projectId: p.id,
+    version: p.modified,
+    diagramId: p.diagramId,
+    diagram: p.diagramName,
+    globals: p.globals,
+    omittedDiagrams: project.others.length,
+    omittedNodes: project.nodes.length - p.nodes.length,
+    omittedEdges: project.edges.length - p.edges.length,
     name: p.name,
     description: p.description,
     reviewBeforeBuilding: checks,
@@ -69,7 +80,7 @@ export function fileName(p: Project) {
   );
 }
 export function briefFile(p: Project, task: Task = "Build") {
-  return new File([brief(p, task)], fileName(p) + " - AI brief.md", {
+  return new File([brief(p, task)], fileName(redacted(p)) + " - AI brief.md", {
     type: "text/markdown",
   });
 }

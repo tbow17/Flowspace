@@ -1,17 +1,22 @@
-# Flowspace implementation plan
+# Flowspace V2 architecture
 
-1. Foundation. React, strict TypeScript and Vite with Tailwind utilities. Test placement and connecting in a real browser.
-2. Editor. Zustand holds a controlled React Flow graph. Use custom SVG shapes and edge paths shared with image output. Check editing, styles, resizing, loose endpoints and reconnect.
-3. Organisation. Keep immutable graph snapshots at command boundaries, remap copied IDs, test grouping, history and reload. Save the active project to IndexedDB after edits settle. Report failures and keep JSON recovery available.
-4. Portability. Round-trip JSON, inspect Markdown and render SVG and PNG. Generate a versioned static cache and exercise offline reload.
-5. Quality. Run section 17 workflows in Playwright, unit-test transformations with Vitest, inspect rendered themes and keyboard use. Measure import to visible graph for 300 linked nodes in local Chromium. Aim under 3 seconds to keep opening a medium board interactive.
-6. Release preparation. Check production assets, local serving, recovery and contributor instructions. Independent review before claiming completion. No publishing.
+## Browser and storage
 
-## Schema 1 and trust boundaries
+[main.tsx](src/main.tsx) routes home, the editor and read-only snapshot views by URL fragment. [Dashboard.tsx](src/Dashboard.tsx) uses the same SVG artwork as the editor with lightweight connecting lines. Project organisation lives on each project. A folder is a name, so empty folders disappear. This avoids a second folder store and currently provides one folder level.
 
-A project has an ID, name, description, creation/modification/open times, nodes, edges, grid and viewport. Nodes have stable IDs, position, dimensions, optional parent, lock and order, text and appearance. Edges reference two IDs and sides, label, path style and direction. Invisible endpoint nodes represent free lines. Selection, measurements, clipboard, menus and history are transient. Theme and minimap are local preferences.
+[model.ts](src/model.ts) validates version 2 project envelopes. The active diagram occupies the top level and others holds the remaining diagrams. This lets the established editor keep its controlled nodes and edges. [versions.ts](src/versions.ts) swaps the active fields with a complete sibling, including viewport and paper, without cloning the whole project into each diagram. Diagram identity survives navigation. Parent groups must precede children, which prevents containment cycles. Node and wire spec fields hold optional semantic facts separately from visual style. Selection, measurements and menus are transient. Global fields are stored once at the project level.
 
-Treat imported content as untrusted. Parse an allowlist with Zod, check references and geometry, render strings as text, and create a separate project. Reject incompatible versions before changing current work. No cloud or execution. Origin storage may be cleared, shared by tabs or read by other users of this browser profile. Export a backup before clearing data or migrating. Avoid concurrent tabs.
+[storage.ts](src/storage.ts) copies the previous IndexedDB rows on first use into flowspace-v2 and never writes upgraded data to the old database. Commit compares the stored modification counter, then writes in the same transaction. The millisecond-based revision advances strictly for persistent changes within an editor session. Viewport and selection updates avoid semantic edits. Navigation can change revision even if the semantic diff is empty. A local timestamp is unsuitable as a distributed merge clock.
+
+[store.ts](src/store.ts) provides short-term graph undo. The first persisted change and the first after a five-minute checkpoint interval capture the preceding state. Named versions persist until deleted, with up to ten automatic checkpoints retained. Each checkpoint holds a complete validated state without recursive history. This trades disk space and validation cost for straightforward restores. Switching diagrams clears transient undo. Restoring saves a recovery checkpoint. Use backups for long-term retention.
+
+## Boundaries
+
+The [graph engine](GRAPH_ENGINE.md) and [context compiler](AI_CONTEXT.md) take plain data. Diagram references are explicit. Only the optional layout worker imports Dagre. [ProposalPanel.tsx](src/ProposalPanel.tsx) previews a validated candidate without applying it. Accepting the selected operations creates one undo step. The [MCP process](MCP_INTEGRATION.md) cannot write projects.
+
+[Publish.tsx](src/Publish.tsx) handles opted-in snapshots, separate from offline HTML file transfer. [serve.ts](serve.ts) stores immutable copies in a separate SQLite file. [Security](SECURITY.md) describes bearer access and local limits.
+
+## Retained editor foundations
 
 ## Follow a change through the code
 
@@ -26,7 +31,7 @@ Treat imported content as untrusted. Parse an allowlist with Zod, check referenc
 
 Drawing.tsx captures pointer movement in diagram coordinates. ink.ts stores samples relative to a padded bounding box so resizing works without changing the points. A single history entry records each finished path. The eraser targets an entire unlocked stroke. Optional schema 1 fields for paper and normalised points keep previous diagrams readable. Use 1.1 or later for any file containing drawings.
 
-Share.tsx generates a single local snapshot. handoff.ts combines the SVG preview as an image with a percent-encoded JSON download. The file has no JavaScript or remote assets. Files.tsx reads only the encoded payload before the existing schema check. It never mounts an imported web page. Sharing creates independent copies and uses no server. Larger boards produce larger files.
+Share.tsx generates a single local snapshot. handoff.ts combines the SVG preview as an image with a percent-encoded JSON download. The file has no JavaScript or remote assets. Files.tsx reads only the encoded payload before the existing schema check. It never mounts an imported web page. This file transfer creates independent copies and uses no server. Larger boards produce larger files.
 
 The Markdown brief references stable identifiers so even repeated titles remain distinct. Groups, world coordinates, captions and directions are included. Raw point lists and editor styles add noise and are omitted. A separate PNG can convey visual details. Instructions are separate from escaped diagram data, though any external AI tool may misinterpret untrusted content.
 

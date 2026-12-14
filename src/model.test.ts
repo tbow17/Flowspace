@@ -5,7 +5,7 @@ import { get, set, travel } from "./store";
 it("preserves persisted fields and rejects corrupt graphs", () => {
   const p = example();
   expect(clean(JSON.parse(JSON.stringify(p)))).toEqual(p);
-  expect(() => clean({ ...p, version: 2 })).toThrow();
+  expect(() => clean({ ...p, version: 3 })).toThrow();
   expect(() => clean({ ...p, nodes: p.nodes.slice(1) })).toThrow();
   expect(() => clean({ ...p, nodes: [...p.nodes, p.nodes[0]] })).toThrow();
   p.nodes[0].data.fill = "url(https://invalid)";
@@ -46,4 +46,21 @@ it("round-trips a large group and cleans its own wires on ungroup", () => {
   expect(clean(get().p).edges).toHaveLength(5);
   travel();
   expect(clean(get().p).edges[0].source).toBe(id);
+});
+it("preserves nested groups in world space, duplication and schema validation", () => {
+  const p = example();
+  p.nodes[0].selected = p.nodes[1].selected = true;
+  set({ p });
+  group();
+  const next = get().p;
+  set({
+    p: {
+      ...next,
+      nodes: next.nodes.map((n, i) => ({ ...n, selected: i === 0 || i === 3 })),
+    },
+  });
+  group();
+  const nested = clean(get().p);
+  expect(world(nested.nodes[2], nested.nodes)).toEqual(p.nodes[0].position);
+  expect(copyGraph(get().p).nodes).toHaveLength(5);
 });

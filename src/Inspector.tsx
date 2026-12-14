@@ -1,3 +1,4 @@
+import { Metadata } from "./Metadata";
 import { useViewport } from "@xyflow/react";
 import { world } from "./actions";
 import {
@@ -62,6 +63,11 @@ export function Inspector() {
                 value={d.description}
                 update={(description) => patchNode({ description })}
               />
+              <Metadata
+                kind="Node"
+                spec={d.spec}
+                update={(spec) => patchNode({ spec })}
+              />
               {d.kind !== "Group" && d.kind !== "Stroke" && (
                 <Field
                   label="Shape"
@@ -102,7 +108,7 @@ export function Inspector() {
             </div>
           )}
           <div className="flex gap-2 my-2">
-            {list.some((a) => a.data.kind !== "Group") && (
+            {(list.length > 1 || list[0].data.kind !== "Group") && (
               <button onClick={group}>
                 <Group />
                 Group
@@ -200,6 +206,13 @@ export function Inspector() {
               value={e.label}
               update={(label) => patchEdge({ label })}
             />
+            {p.edges.filter((e) => e.selected).length === 1 && (
+              <Metadata
+                kind="Relationship"
+                spec={e.spec}
+                update={(spec) => patchEdge({ spec })}
+              />
+            )}
             <p>
               Drag the line to move it or adjust its bend. Drag near an end to
               reconnect.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-beta.1 · localhost and public source
+
+- Resume from the dashboard. Organise projects, nested groups and linked diagrams. Keep named checkpoints and restore previous states.
+- Add optional semantics, trace paths, arrange diagrams and compare revisions. Preview scoped JSON, Markdown, Mermaid, change and dependency exports.
+- Authorise exported files for read-only MCP and review versioned proposals before applying them.
+- Publish and revoke unlisted snapshots on the local Node server. Public hosting, live browser synchronisation and model accuracy trials remain outside this verified build.
+
 ## 1.3.0 · Claude Desktop
 
 - Open a task-specific draft in Chat, Code or Cowork. Long briefs use manual paste.

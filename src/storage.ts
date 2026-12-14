@@ -2,7 +2,7 @@ import { createStore, entries, setMany, promisifyRequest } from "idb-keyval";
 import { clean, blank, example, type Project, uid } from "./model";
 import { get, set, useBoard } from "./store";
 import { create } from "zustand";
-const db = createStore("flowspace-v1", "boards");
+const db = createStore("flowspace-v2", "boards");
 type Library = { status: string; projects: Project[]; blocked: boolean };
 export const useLibrary = create<Library>(() => ({
   status: "Saving…",
@@ -95,6 +95,8 @@ function switchTo(p: Project) {
 }
 export async function openProject(p: Project) {
   if (p.id === get().p.id) {
+    set({ p: { ...get().p, opened: Date.now() } });
+    void save();
     set({ menu: "" });
     return;
   }
@@ -103,6 +105,12 @@ export async function openProject(p: Project) {
   await save();
 }
 export async function deleteProject(id: string) {
+  if (localStorage.getItem("links-" + id)) {
+    notify(
+      "Revoke or remove this project's snapshot links in Share before deleting.",
+    );
+    return;
+  }
   if (!confirm("Delete this local project permanently?")) return;
   try {
     const active = get().p.id === id;
@@ -132,8 +140,24 @@ export async function deleteProject(id: string) {
 }
 export async function restore() {
   try {
-    const rows = await entries<string, unknown>(db),
-      projects: Project[] = [];
+    let rows = await entries<string, unknown>(db);
+    if (!rows.length) {
+      const old = await entries<string, unknown>(
+        createStore("flowspace-v1", "boards"),
+      );
+      if (old.length) {
+        await db("readwrite", (store) => {
+          const count = store.count();
+          count.onsuccess = () => {
+            if (!count.result)
+              for (const [id, value] of old) store.add(value, id);
+          };
+          return promisifyRequest(store.transaction);
+        });
+        rows = await entries<string, unknown>(db);
+      }
+    }
+    const projects: Project[] = [];
     let current = "";
     for (const [key, value] of rows) {
       if (key === "preferences") {

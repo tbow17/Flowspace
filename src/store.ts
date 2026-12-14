@@ -1,3 +1,4 @@
+import { versions } from "./versions";
 import { create } from "zustand";
 import { example, type Project, type Graph, type Kind } from "./model";
 export type Tool = Kind | "Select" | "Pan" | "Connect";
@@ -47,7 +48,16 @@ export function change(diff: Partial<Project>, history = true, persist = true) {
   if (history) checkpoint();
   const { p, revision } = get();
   set({
-    p: { ...p, ...diff, ...(persist ? { modified: Date.now() } : {}) },
+    p: {
+      ...p,
+      ...(persist &&
+      !diff.history &&
+      (!p.history.length || Date.now() - p.history[0].time > 300000)
+        ? { history: versions(p, "Automatic", "", true) }
+        : {}),
+      ...diff,
+      ...(persist ? { modified: Math.max(p.modified + 1, Date.now()) } : {}),
+    },
     revision: revision + Number(persist),
   });
 }

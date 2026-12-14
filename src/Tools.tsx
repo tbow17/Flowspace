@@ -1,3 +1,6 @@
+import { History, Network, FileJson } from "lucide-react";
+import { home } from "./workspace";
+import { PanelsTopLeft } from "lucide-react";
 import {
   Pencil,
   Share2,
@@ -42,10 +45,15 @@ export function Header({ status, load }: { status: string; load: () => void }) {
   const { p, past, future } = useBoard();
   return (
     <header className="row">
-      <div className="brand row">
+      <button
+        className="brand row"
+        title="Dashboard"
+        aria-label="Flowspace dashboard"
+        onClick={home}
+      >
         <img width="32" height="32" src="./mark.svg" alt="" />
         <span>Flowspace</span>
-      </div>
+      </button>
       <span className="slash">
         <Slash />
       </span>
@@ -70,6 +78,15 @@ export function Header({ status, load }: { status: string; load: () => void }) {
         </B>
       </div>
       <span className="divider" />
+      <B
+        title="Diagrams"
+        aria-label={"Diagrams · " + p.diagramName}
+        className="diagramButton"
+        onClick={() => toggle("Diagrams")}
+      >
+        <PanelsTopLeft />
+        <span>{p.diagramName}</span>
+      </B>
       <B title="Undo" disabled={!past.length} onClick={() => travel()}>
         <Undo2 />
       </B>
@@ -81,6 +98,15 @@ export function Header({ status, load }: { status: string; load: () => void }) {
         {status}
       </div>
       <div className="grow" />
+      <B title="Version history" onClick={() => toggle("History")}>
+        <History />
+      </B>
+      <B title="System analysis" onClick={() => toggle("Analysis")}>
+        <Network />
+      </B>
+      <B title="AI context" onClick={() => toggle("Compiler")}>
+        <FileJson />
+      </B>
       <B title="Search nodes" onClick={() => toggle("Search")}>
         <Search />
       </B>

@@ -1,3 +1,4 @@
+import { world } from "./actions";
 import type { Connection, XYPosition } from "@xyflow/react";
 import { block, link } from "./model";
 import { get, change, set, select } from "./store";
@@ -17,10 +18,9 @@ export function connect(
         n.data.kind === "Group"
       )
         continue;
-      const parent = p.nodes.find((g) => g.id === n.parentId);
-      const x =
-          (pos.x - n.position.x - (parent?.position.x ?? 0)) / n.width - 0.5,
-        y = (pos.y - n.position.y - (parent?.position.y ?? 0)) / n.height - 0.5;
+      const point = world(n, p.nodes);
+      const x = (pos.x - point.x) / n.width - 0.5,
+        y = (pos.y - point.y) / n.height - 0.5;
       if (Math.max(Math.abs(x), Math.abs(y)) <= 0.55)
         return [
           n.id,
