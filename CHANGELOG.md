@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 · Claude Desktop
+
+- Open a task-specific draft in Chat, Code or Cowork. Long briefs use manual paste.
+- Download the Flowspace logo as SVG or 1024px PNG from the brand folder.
+
 ## 1.2.0 · V1 repository snapshot
 
 - Drag free lines and adjust connected routes without moving boxes.

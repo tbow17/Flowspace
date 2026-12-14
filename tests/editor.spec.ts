@@ -520,3 +520,27 @@ test("a review remains read-only after following an agent check", async ({
     "Do not modify files.",
   );
 });
+test("Claude draft matches the current task and full graph", async ({
+  page: p,
+}) => {
+  await button(p, "Share").click();
+  await button(p, "AI agents").click();
+  await p.getByText("Preview brief", { exact: true }).click();
+  for (const [mode, host, task] of [
+    ["Chat", "claude.ai", "Build"],
+    ["Code", "code", "Plan"],
+    ["Cowork", "cowork", "Review"],
+  ]) {
+    await button(p, task).click();
+    await p.getByLabel("Claude destination").selectOption(mode);
+    const link = p.getByRole("link", { name: "Open in Claude" });
+    const url = new URL((await link.getAttribute("href"))!);
+    expect(url.protocol + "//" + url.host + url.pathname).toBe(
+      "claude://" + host + "/new",
+    );
+    const prompt = url.searchParams.get("q");
+    expect(prompt).toContain("## " + task);
+    expect(prompt).toContain("N3 Payment");
+    expect(prompt).toBe(await p.locator(".sharing pre").textContent());
+  }
+});

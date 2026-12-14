@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useReactFlow } from "@xyflow/react";
-import { FileArchive, Clipboard, Image, ChevronRight } from "lucide-react";
+import {
+  ExternalLink,
+  FileArchive,
+  Clipboard,
+  Image,
+  ChevronRight,
+} from "lucide-react";
 import { analyse, tasks, type Task } from "./agentGraph";
 import { brief } from "./handoff";
 import { select, set, useBoard } from "./store";
@@ -9,6 +15,8 @@ import { download } from "./export";
 import { agentKit } from "./agentKit";
 import { makePreview } from "./export";
 import { useEffect } from "react";
+
+import { claudeDraft, destinations, type Destination } from "./claude";
 
 export function AgentPanel({
   task,
@@ -22,6 +30,9 @@ export function AgentPanel({
   const { checks } = analyse(p);
   const [preview, show] = useState(""),
     [busy, working] = useState(false);
+  const [mode, setMode] = useState<Destination>("Chat");
+  const text = brief(p, task);
+  const draft = claudeDraft(mode, text);
   useEffect(() => {
     let active = true;
     show("");
@@ -90,6 +101,37 @@ export function AgentPanel({
           ))}
         </details>
       )}
+      <details>
+        <summary>Preview brief</summary>
+        <pre>{text}</pre>
+      </details>
+      {p.nodes.length > 0 && (
+        <>
+          <div className="row claude">
+            <select
+              aria-label="Claude destination"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as Destination)}
+            >
+              {Object.keys(destinations).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+            <a
+              className="claudeLink"
+              href={draft ?? destinations[mode]}
+              referrerPolicy="no-referrer"
+            >
+              Open in Claude <ExternalLink size={15} />
+            </a>
+          </div>
+          <p>
+            {draft
+              ? "Claude Desktop opens the text brief as a draft. Attach the PNG if needed, then review and send."
+              : "Too long to prefill. Copy the AI brief first, then open Claude and paste it or attach the downloaded files."}
+          </p>
+        </>
+      )}
       <button
         className="primary menuitem"
         disabled={busy || !p.nodes.length}
@@ -102,16 +144,12 @@ export function AgentPanel({
         Unzip and attach both files to your agent. The brief includes your{" "}
         {task.toLowerCase()} request.
       </p>
-      <details>
-        <summary>Preview brief</summary>
-        <pre>{brief(p, task)}</pre>
-      </details>
       <div className="row">
         <button
           className="menuitem"
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(brief(p, task));
+              await navigator.clipboard.writeText(text);
               notify("AI brief copied.");
             } catch {
               notify("Clipboard unavailable. Download the brief instead.");

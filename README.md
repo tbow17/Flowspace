@@ -1,5 +1,9 @@
 # Flowspace
 
+[<img src="public/mark.svg" alt="Flowspace logo" width="64">](brand/)
+
+[Download the logo in SVG or PNG](brand/)
+
 A free, local visual planning editor. Open the folder next to the project name to choose a sample or start a blank project. The original requirements are in [BRIEF.md](BRIEF.md).
 
 ## Run locally
@@ -40,5 +44,7 @@ See [architecture](ARCHITECTURE.md), [development and testing](DEVELOPMENT.md), 
 Drag the middle of a free arrow to move both ends together. On a connected line the same gesture adjusts the route and keeps the boxes fixed. Drag the label or the middle grip for another adjustment. Drag an endpoint to reconnect it, or choose **Reset route** in the inspector. Undo treats a complete drag as one change.
 
 Open **Share → AI agents**, choose **Build**, **Plan** or **Review**, and check the flagged items. Selecting a flag takes you to the corresponding element. The task selection lasts for this editor session. Plan and Review explicitly request no file changes. Check the preview before sharing.
+
+**Open in Claude** uses [Claude Desktop links](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link). Choose Chat, Code or Cowork. The link contains the full text brief, including project notes, so treat it as private. Review the draft in Claude before sending. Attach the PNG yourself for visual detail. No API key or background sync is involved. For briefs over 12,000 characters, the link opens a blank session to avoid truncation. Use **Copy AI brief** and paste there. If Desktop is unavailable, paste into [Claude on the web](https://claude.ai/new) or attach the files.
 
 **Download brief + diagram** creates a ZIP locally. Extract it and give your agent both `brief.md` and `diagram.png`. The first gives the task and explicit connections. The second preserves spatial context and drawings. You can also download the two files separately or copy the brief. For example, label branches Yes and No, connect a retry arrow to its destination and attach any limit to that step. A nearby note alone cannot define a loop.
